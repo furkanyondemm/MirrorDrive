@@ -1,0 +1,39 @@
+name: mirrordrive
+services:
+  sim:
+    container_name: mirrordrive_sim
+    build: .
+    volumes: 
+      - .:/home
+    environment:
+      - DISPLAY=novnc:0.0
+      - ROS_DOMAIN_ID=42
+    networks:
+      - x11
+    stdin_open: true
+    tty: true 
+    privileged: true 
+    ipc: "host"
+    #deploy:
+    #  resources:
+    #    reservations:
+    #      devices:
+    #        - driver: nvidia
+    #          count: 1
+    #          capabilities: [gpu]
+
+  novnc:  
+    image: theasp/novnc:latest
+    container_name: x11_server
+    environment:
+      - DISPLAY_WIDTH=1728
+      - DISPLAY_HEIGHT=972
+    ports:
+      - "8080:8080"
+    ipc: host
+    networks:
+      - x11
+
+networks:
+  x11:
+

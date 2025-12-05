@@ -1,0 +1,485 @@
+<?xml version="1.0"?>
+<!--
+  F1TENTH-style 1:10 RC car model
+  Inspired by Traxxas 4-TEC 
+  Created by Şakir Furkan Yöndem
+-->
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mirrordrive">
+
+  <!-- ===================== PARAMETERS ===================== -->
+
+  <!--
+    Geometric parameters (approx. F1TENTH / 1:10 scale)
+    wheelbase: distance between rear and front axle
+    width:     body width
+    height:    body box height
+    ground_offset: height of the bottom of the body above the ground
+    wheel_radius:  wheel radius
+    wheel_length:  wheel thickness (along Y axis)
+  -->
+  <xacro:property name="wheelbase" value="0.3302" />   <!-- [m] -->
+  <xacro:property name="width"     value="0.2032" />   <!-- [m] body width -->
+  <xacro:property name="height"    value="0.05"   />   <!-- [m] body height -->
+  <xacro:property name="ground_offset" value="0.025" /> <!-- [m] body bottom above ground -->
+  <xacro:property name="wheel_radius"  value="0.0508" /> <!-- [m] -->
+  <xacro:property name="wheel_length"  value="0.0251" /> <!-- [m] -->
+
+  <!-- Mathematical constant π -->
+  <xacro:property name="PI" value="3.14159265"/>
+
+  <!--
+    Track width = distance between left and right wheel centers.
+  -->
+  <xacro:property name="track_width" value="${wheel_length + width}" />
+  <xacro:property name="body_mass"  value="3.0" />    <!-- [kg] body mass -->
+  <xacro:property name="wheel_mass" value="0.15" />   <!-- [kg] per wheel -->
+  <xacro:property name="max_steering_angle"            value="0.66"  />  <!-- [rad] ~34° -->
+  <xacro:property name="max_steering_angular_velocity" value="10.0" />  <!-- [rad/s] -->
+  <xacro:property name="max_steering_effort"           value="1.0"  />  <!-- [N·m] -->
+
+  <!--
+    Dynamic limits for the Ackermann plugin:
+
+      max_velocity:
+        approximate maximum longitudinal speed [m/s]
+        For a 3300 kV BL-2s motor on 2S, ~8–12 m/s is reasonable.
+        We pick 10 m/s (~36 km/h).
+
+      max_acceleration:
+        approximate longitudinal acceleration limit [m/s^2]
+  -->
+  <xacro:property name="max_velocity"     value="10.0" />   <!-- [m/s] -->
+  <xacro:property name="max_acceleration" value="5.0"  />   <!-- [m/s^2] -->
+  <xacro:property name="min_velocity"     value="${-max_velocity}" />
+
+  <!--Body inertia (approximating the body as a uniform rectangular box)-->
+  <xacro:property name="body_inertia_x"
+                  value="${1.0/12.0 * body_mass * (height*height + width*width)}"/>
+  <xacro:property name="body_inertia_y"
+                  value="${1.0/12.0 * body_mass * (wheelbase*wheelbase + height*height)}"/>
+  <xacro:property name="body_inertia_z"
+                  value="${1.0/12.0 * body_mass * (wheelbase*wheelbase + width*width)}"/>
+
+   <!-- Camera Parametar -->
+  <xacro:property name="camera_fps" default="30" />
+  <xacro:property name="image_width" default="640" />
+  <xacro:property name="image_height" default="480" />
+
+  <!-- Materials for visualization -->
+  <material name="black">
+    <color rgba="0.2 0.2 0.2 1."/>
+  </material>
+
+  <!-- BASE LINK  -->
+
+  <link name="base_link">
+    <!-- Visual body -->
+    <visual>
+      <origin xyz="${wheelbase/2} 0 ${ground_offset+height/2}"/>
+      <geometry>
+        <!--box size="${wheelbase} ${width} ${height}"/-->
+        <!--mesh filename="/home/furkan/Documents/MirrorDrive_ws/src/mirrordrive/models/meshes/rc_car/model.dae"/-->
+        <mesh filename="file://$(find mirrordrive)/models/meshes/rc_car/model.dae"/>
+      </geometry>
+    </visual>
+    <!-- Collision (simple box) -->
+    <collision>
+      <origin xyz="${wheelbase/2} 0 ${ground_offset+height/2}"/>
+      <geometry>
+        <box size="${wheelbase} ${width} ${height}"/>
+      </geometry>
+    </collision>
+
+    <!-- Inertia (computed from the box approximation above) -->
+    <inertial>
+      <mass value="${body_mass}"/>
+      <origin xyz="${wheelbase/2} 0 ${ground_offset+height/2}"/>
+      <inertia
+        ixx="${body_inertia_x}"
+        iyy="${body_inertia_y}"
+        izz="${body_inertia_z}"
+        ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+
+  <!-- WHEEL LINKS -->
+
+  <!-- Front wheels (similar to rear wheels) -->
+  <link name="front_left_wheel">
+    <visual>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <origin rpy="${PI/2} 0 0"/>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <origin rpy="${PI/2} 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${wheel_mass}"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <link name="front_right_wheel">
+    <visual>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <origin rpy="${PI/2} 0 0"/>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <origin rpy="${PI/2} 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${wheel_mass}"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <!-- Rear wheels -->
+  <link name="back_left_wheel">
+    <visual>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <origin rpy="${PI/2} 0 0"/>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <origin rpy="${PI/2} 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${wheel_mass}"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <link name="back_right_wheel">
+    <visual>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <origin rpy="${PI/2} 0 0"/>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+      </geometry>
+      <origin rpy="${PI/2} 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${wheel_mass}"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <!-- Front steering hinge links: -->
+  <link name="front_left_hinge">
+    <inertial>
+      <mass value="0.01"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="1e-5" iyy="1e-5" izz="1e-5" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <link name="front_right_hinge">
+    <inertial>
+      <mass value="0.01"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="1e-5" iyy="1e-5" izz="1e-5" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+
+  <!-- JOINTS -->
+
+  <!-- Rear left wheel -->
+  <joint name="base_to_back_left_wheel" type="continuous">
+    <parent link="base_link"/>
+    <child  link="back_left_wheel"/>
+    <origin xyz="0 ${(wheel_length+width)/2} ${wheel_radius}"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1e16" upper="1e16" effort="10.0" velocity="100.0"/>
+  </joint>
+
+  <!-- Rear right wheel -->
+  <joint name="base_to_back_right_wheel" type="continuous">
+    <parent link="base_link"/>
+    <child  link="back_right_wheel"/>
+    <origin xyz="0 ${-(wheel_length+width)/2} ${wheel_radius}"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1e16" upper="1e16" effort="10.0" velocity="100.0"/>
+  </joint>
+
+  <!-- Front left steering -->
+  <joint name="base_to_front_left_hinge" type="revolute">
+    <parent link="base_link"/>
+    <child  link="front_left_hinge"/>
+    <origin xyz="${wheelbase} ${(wheel_length+width)/2} ${wheel_radius}"/>
+    <axis xyz="0 0 1"/>
+    <limit
+      lower="${-max_steering_angle}"
+      upper="${ max_steering_angle}"
+      effort="${max_steering_effort}"
+      velocity="${max_steering_angular_velocity}"/>
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <!-- Front right steering -->
+  <joint name="base_to_front_right_hinge" type="revolute">
+    <parent link="base_link"/>
+    <child  link="front_right_hinge"/>
+    <origin xyz="${wheelbase} ${-(wheel_length+width)/2} ${wheel_radius}"/>
+    <axis xyz="0 0 1"/>
+    <limit
+      lower="${-max_steering_angle}"
+      upper="${ max_steering_angle}"
+      effort="${max_steering_effort}"
+      velocity="${max_steering_angular_velocity}"/>
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <!-- Front wheel -->
+  <joint name="front_left_hinge_to_wheel" type="continuous">
+    <parent link="front_left_hinge"/>
+    <child  link="front_left_wheel"/>
+    <origin xyz="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1e16" upper="1e16" effort="10.0" velocity="100.0"/>
+  </joint>
+
+  <joint name="front_right_hinge_to_wheel" type="continuous">
+    <parent link="front_right_hinge"/>
+    <child  link="front_right_wheel"/>
+    <origin xyz="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1e16" upper="1e16" effort="10.0" velocity="100.0"/>
+  </joint>
+
+  <!-- Sensors -->
+
+  <!-- Camera Sensor -->
+  <link name="camera_link">
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.01 0.01 0.01"/>
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="file://$(find mirrordrive)/models/meshes/camera/orbbec_astra_camera.dae" scale="0.20 0.20 0.20"/>
+      </geometry>
+    </visual>
+    <inertial>
+      <mass value="1e-5" />
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6" />
+    </inertial>
+  </link>
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.34 0 0.185 " rpy="0 0.523 0"/> 
+  </joint>
+
+  <gazebo reference="camera_link">
+    <sensor name="pi_camv3" type="camera">
+      <always_on>true</always_on>
+      <update_rate>${camera_fps}</update_rate>
+      <visualize>true</visualize>
+      <topic>pi_camv3</topic>
+      <camera name="pi_camv3">
+        <horizontal_fov>1.2566370614359172</horizontal_fov>
+        <image>
+          <width>${image_width}</width>
+          <height>${image_height}</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.05</near>
+          <far>8</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- Intel realsense D435 Camera -->
+  <!--gazebo reference="camera_link">
+    <sensor name="intel_d435" type="rgbd_camera">
+      <gz_frame_id>base_link</gz_frame_id>
+      <always_on>true</always_on>
+      <update_rate>${camera_fps}</update_rate>
+      <topic>intel_d435</topic>
+      <camera name="intel_d435">
+        <horizontal_fov>1.50098</horizontal_fov>
+        <lens>
+          <intrinsics>
+            <fx>343.159</fx>
+            <fy>343.159</fy>
+            <cx>319.5</cx>
+            <cy>179.5</cy>
+            <s>0</s>
+          </intrinsics>
+        </lens>
+        <distortion>
+          <k1>0.0</k1>
+          <k2>0.0</k2>
+          <k3>0.0</k3>
+          <p1>0.0</p1>
+          <p2>0.0</p2>
+          <center>0.5 0.5</center>
+        </distortion>
+        <image>
+          <width>${image_width}</width>
+          <height>${image_height}</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.01</near>
+          <far>300</far>
+        </clip>
+        <depth_camera>
+          <clip>
+            <near>0.1</near>
+            <far>10</far>
+          </clip>
+        </depth_camera>
+        <noise>
+          <type>gaussian</type>
+          <mean>0</mean>
+          <stddev>0.007</stddev>
+        </noise>
+      </camera>
+    </sensor>
+  </gazebo-->
+
+  <!-- Lidar Sensor -->
+  <link name="lidar_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="file://$(find mirrordrive)/models/meshes/lidar/STL27L.dae" scale="0.5 0.5 0.5"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.005" length="0.01"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.248" />
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6" />
+    </inertial>
+  </link>
+
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0.3 0 0.117" rpy="0 0 0"/>  
+  </joint>
+
+  <gazebo reference="lidar_link">
+    <sensor name="gpu_lidar" type="gpu_lidar">
+      <gz_frame_id>base_link</gz_frame_id>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>720</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.1459</min_angle>
+            <max_angle>3.1459</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.2</min>
+          <max>12</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </lidar>
+      <topic>scan</topic>
+      <visualize>true</visualize>
+      <update_rate>10</update_rate>
+    </sensor>
+  </gazebo>
+
+  <gazebo>
+    <plugin
+      filename="gz-sim-ackermann-steering-system" name="gz::sim::systems::AckermannSteering">
+      <!-- Drive joints (wheels that receive traction) -->
+      <left_joint>front_left_hinge_to_wheel</left_joint>
+      <left_joint>base_to_back_left_wheel</left_joint>
+      <right_joint>front_right_hinge_to_wheel</right_joint>
+      <right_joint>base_to_back_right_wheel</right_joint>
+
+      <!-- Steering joints (front wheel pivots) -->
+      <left_steering_joint>base_to_front_left_hinge</left_steering_joint>
+      <right_steering_joint>base_to_front_right_hinge</right_steering_joint>
+
+      <!-- Geometric parameters -->
+      <kingpin_width>${track_width}</kingpin_width>
+      <steering_limit>0.4189</steering_limit>
+      <wheel_base>${wheelbase}</wheel_base>
+      <wheel_separation>${track_width}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+
+      <!-- Dynamic limits -->
+      <min_velocity>${min_velocity}</min_velocity>
+      <max_velocity>${max_velocity}</max_velocity>
+      <min_acceleration>${-max_acceleration}</min_acceleration>
+      <max_acceleration>${max_acceleration}</max_acceleration>
+
+      <!-- Command topic (Twist) -->
+      <topic>/cmd_vel</topic>
+      
+      <!-- Publish Odometry -->
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <frame_id>odom</frame_id>            
+      <child_frame_id>base_link</child_frame_id>  
+      <odom_publish_frequency>50</odom_publish_frequency>
+    </plugin>
+  </gazebo>
+
+  <gazebo>
+    <plugin
+      filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>joint_states</topic>
+      <joint_name>base_to_front_left_hinge</joint_name>
+      <joint_name>base_to_front_right_hinge</joint_name>
+      <joint_name>front_left_hinge_to_wheel</joint_name>
+      <joint_name>front_right_hinge_to_wheel</joint_name>
+      <joint_name>base_to_back_left_wheel</joint_name>
+      <joint_name>base_to_back_right_wheel</joint_name>
+    </plugin>
+  </gazebo>
+
+</robot>
